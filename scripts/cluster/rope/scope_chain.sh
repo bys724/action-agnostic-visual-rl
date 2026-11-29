@@ -20,7 +20,8 @@ GOT=$(echo "$RAW" | sed -E 's/ --rope-theta [0-9.e+-]+//; s/ --rope-scope m//; s
 HDR=$(grep -a -m1 "Model: " "$LOG")
 ok=1
 [ "$GOT" == "$C1" ] || { echo "args mismatch vs C1:"; diff <(echo "$C1" | tr ' ' '\n') <(echo "$GOT" | tr ' ' '\n'); ok=0; }
-echo "$RAW" | grep -q -- "--rope --rope-scope m" || { echo "--rope --rope-scope m missing"; ok=0; }
+# --rope 와 --rope-scope m 은 따로 확인 (θ 지정 시 사이에 --rope-theta 가 끼어 인접 문자열 검사가 유효한 잡을 취소함 · 11-28 사고)
+echo "$RAW" | grep -Eq -- "--rope( |$)" && echo "$RAW" | grep -q -- "--rope-scope m" || { echo "--rope / --rope-scope m missing"; ok=0; }
 if [ "$THETA" != "10000" ]; then echo "$RAW" | grep -q -- "--rope-theta $THETA" || { echo "--rope-theta $THETA missing"; ok=0; }
 else echo "$RAW" | grep -q -- "--rope-theta" && { echo "unexpected --rope-theta"; ok=0; }; fi
 echo "$HDR" | grep -q "epochs: 50, per-GPU batch: 256, lr: 2.8e-4" || { echo "header mismatch: $HDR"; ok=0; }
