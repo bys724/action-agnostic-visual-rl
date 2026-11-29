@@ -239,8 +239,8 @@ CoMP(대칭 cross-reconstruction Magno-Parvo MAE, 코드 v16) 논문 **AAAI-27 R
 
 | 잡 ID | 무엇을 왜 | 시작 | 결과 확인 방법 |
 |---|---|---|---|
-| 44912803 | M 전용 RoPE θ 100 판 · 처음부터 4 ep(재제출 — 첫 제출은 감시 스크립트 버그로 취소됨 · θ 10000 판은 완료) · AIP 1×4 | 11-30 03:44 제출 · 대기 | `squeue -u $USER` · 학습 로그 `/proj/external_group/mrg/logs/pretrain_rope_M1th100_44912803.out` |
-| 44912804 | 감시 잡(CPU · core_m) — 학습이 시작되면 시작 · 인자 확인 → ep4 중지 → 복원 평가 · 토큰 등변성 → 두 판 집계 | 11-30 03:44 제출 · 대기(Dependency = 정상) | 로그 `…/logs/rope_scope_watch_M1th100_44912804.out` → `paper_artifacts/rope_judge/recon/recon_stage1.md` |
+| 44912803 | M 전용 RoPE θ 100 판 · 처음부터 4 ep(재제출 — 첫 제출은 감시 스크립트 버그로 취소됨 · θ 10000 판은 완료) · AIP 1×4 | 11-30 03:30 제출 · 대기 | `squeue -u $USER` · 학습 로그 `/proj/external_group/mrg/logs/pretrain_rope_M1th100_44912803.out` |
+| 44912804 | 감시 잡(CPU · core_m) — 학습이 시작되면 시작 · 인자 확인 → ep4 중지 → 복원 평가 · 토큰 등변성 → 두 판 집계 | 11-30 03:30 제출 · 대기(Dependency = 정상) | 로그 `…/logs/rope_scope_watch_M1th100_44912804.out` → `paper_artifacts/rope_judge/recon/recon_stage1.md` |
 
 ## 이 문서의 용어
 
