@@ -374,6 +374,8 @@ fi
 [ -n "${MAX_VIDEOS:-}" ] && EXTRA_ARGS="$EXTRA_ARGS --max-videos $MAX_VIDEOS"
 # 명시 resume (auto-detect glob 우회 — 특정 ckpt에서 재개 시. 예: spike 이전 epoch)
 [ -n "${RESUME:-}" ] && EXTRA_ARGS="$EXTRA_ARGS --resume $RESUME"
+# 주기 체크포인트 간격 (미지정 = pretrain.py 자동 epochs//12). 예비 관문 에폭(ep10 · ep30)을 남길 때 SAVE_INTERVAL=10
+[ -n "${SAVE_INTERVAL:-}" ] && EXTRA_ARGS="$EXTRA_ARGS --save-interval $SAVE_INTERVAL"
 # spike-guard: grad-norm > k×EMA step skip (S-full 말단 저LR spike 사고 대응)
 [ -n "${SPIKE_GUARD_K:-}" ] && EXTRA_ARGS="$EXTRA_ARGS --spike-guard-k $SPIKE_GUARD_K"
 # AdamW 안정화 (S-full spike 대응 권장: BETA2=0.95, EPS=1e-6)

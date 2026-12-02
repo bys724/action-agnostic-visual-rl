@@ -89,6 +89,29 @@ CPU도 동일: `청구일수 = ceil(월간 노드·초 누적 / 86400)` × 7,000
 
 ## 진행 중 세션 (sbatch / salloc)
 
+### ▶▶▶ 인계 (2026-12-02 09:40) — 다음 세션은 여기부터 (사용자 부재 · 이 세션 종료)
+
+- **상태**: RoPE §8-8 **본학습 실행 중**(Vault 12-02 · 사용자 확정 · 정본 = `docs/rope_encoder_plan.md` §8-8 · dev 지시 = `docs/VAULT_SYNC_TODO.md` 최상단 "🔴 Vault 지시 (2026-12-02)"). 판 = **전체 RoPE · θ 100**(`T1th100` ep4 에서 이어 50 ep) → 그 뒤 DN 10 ep → **멈춤**(판정 자는 Vault 가 DN 결과 전에 등록 · 판정 격자 돌리지 않음).
+- **돌아가는 잡 = 아래 두 개뿐 · 로그인 노드 체인 없음(띄우지 말 것)**:
+
+  | 잡 ID | 자원 | `--time` | 무엇 | 상태 |
+  |---|---|---|---|---|
+  | 45061887 | AIP 1×4 H100 · CPU 16/task | 2-00:00:00 | **T1th100 이어 학습 ep5→50** — `env -u ROPE_SCOPE ROPE_THETA=100 ARM=R RECIPE=c1 SUFFIX=T1th100 BATCH_SIZE_PER_GPU=256 USE_SCRATCH=1 SAVE_INTERVAL=10 bash scripts/cluster/rope/submit.sh --nodes=1 --ntasks-per-node=4 --gres=gpu:4 --cpus-per-task=16 --time=2-00:00:00` · 자동 재개 = `two_stream_v15b_rope_T1th100/20261125_*/latest.pt`(ep4) · 체크포인트 ep10·20·30·40·50 · 추정 46 ep × 34 분 + 복사 78 분 ≈ 27.4 h ≈ **110 GPU·h** · 로그 `…/logs/pretrain_rope_T1th100_45061887.out` | ⏳ 12-02 09:35 제출 · 대기 |
+  | 45061888 | core_m CPU 2c · 8G · `after:45061887` | 2-12:00:00 | 감시 잡 = 고정 사본 `…/logs/rope_main_chain.sh`(= `scripts/cluster/rope/main_chain.sh`) — ① 인자 · 재개 확인(C1 인자 + `--rope --rope-theta 100` · `--rope-scope` 없음 · `starting from epoch 5`) 틀리면 scancel ② ep10 손실 > 2 × C1 ep10(0.0169) 이면 scancel(§7-3) · ep5~10 손실 · 배치 최대 출력 ③ ep10 · ep30 예비 관문(`gate_chain.sh` · STEP 1 same-probe 8 칸 · mig-1g) · 로그 `…/logs/rope_main_watch_T1th100_45061888.out` | ⏳ 12-02 09:35 제출 · 대기(Dependency = 정상) |
+
+  제출 전 시험 [확정]: 감시 스크립트의 ①② 를 실제 로그 6 개에 적용(가짜 scancel) — T1 원 로그(재개 1) · M 전용 로그(scope m) · θ 10000 로그 → 모두 취소 · 정상 판(재개 5 · θ 100) → 통과 · ep10 0.0300 → 계속 · 0.0400 → 취소. `pretrain.sbatch` 에 `SAVE_INTERVAL` env 한 줄 추가(미지정 = 기존과 같음).
+- **새 세션 시작 절차**: ① `git fetch && git merge --ff-only origin/main`(새 Vault 지시가 있으면 그것이 우선) ② `ps -eo pid,etime,cmd | grep [c]laude` 로 이 저장소에 다른 세션이 없는지 ③ `squeue -u $USER` · `sacct -j 45061887,45061888 -X -o JobID,JobName,State,Start,End,Elapsed` ④ `tail -30 /proj/external_group/mrg/logs/rope_main_watch_T1th100_45061888.out`.
+- **상태별 할 일**:
+  - 감시 로그에 `args OK` → STATUS "열린 것" RoPE 블록에 "재개 확인(θ 100 · 전체 · epoch 5)" 한 줄(Vault 지시 dev 다음 1).
+  - `cancelled … (recipe/resume mismatch)` → 원인(로그 diff) 확인 · 고쳐서 재제출 전 사용자 확인.
+  - `CANCEL: ep10 loss …` → §7-3 취소 조건 · 멈추고 Vault 보고(재제출 금지).
+  - `ep10 loss … — 계속` → ep5~ep10 손실 곡선 급등 유무를 **보고 행**으로(Vault 지시 dev 다음 2 · 같은 판정 없음) · 학습 로그에서 에폭별 `Epoch N: Loss` 와 배치 최대값 확인.
+  - 관문 결과 = 감시 로그의 `gate_summary.py` 표(ep10 · ep30) → STATUS 에 공학 단계 수치로 기입(판정 아님 · `rope_theta=100 (ckpt)` 로그 8/8 확인).
+  - 학습 끝(ep50) → `sacct` 로 GPU·h 기입 → **DN 10 ep 제출**(아래) · 예산 상한 ≈ 200 GPU·h(누적 ≈ 61 + 이 학습 ≈ 110 + DN ≈ 28) — 넘을 것으로 보이면 멈추고 보고.
+  - 타임아웃으로 끝나면(ep < 50) → 같은 명령 재제출(자동 재개 = `latest.pt` · θ 100 명시 필수) + 감시 잡 재제출은 ①의 "starting from epoch 5" 조건을 그 재개 에폭으로 바꿔야 함.
+- **DN 단계(ep50 뒤 · 아직 제출 안 함)**: C1-DN 과 같은 10 ep 노이즈 제거·밝기 보존 이어 학습(`submit.sh` 의 `RECIPE=dn` 인자 · LR 2.8e-5) — ⚠ `submit.sh` 의 dn 분기가 `INIT_FROM` 을 C1-DN ckpt 로 **덮어씀** → 이 판의 ep50 ckpt 로 주려면 그 한 줄을 `INIT_FROM="${INIT_FROM:-…}"` 로 바꾸거나 직접 env 로 sbatch · `ROPE_THETA=100` 명시 · SUFFIX 새로(예 `T1th100DN`) · `--init-from` 이 RoPE ckpt 를 키 누락 없이 읽는지 로그 확인 · DN 결과는 **열지 않고 멈춤**(Vault 가 판정 자 등록 뒤).
+- 하지 않는 것(Vault 지시): M 쪽만 판 추가 학습 · θ 10000 병행 · 구조 변경(CLS · 디코더) · 2 단계 재판정 · 판정 자 등록 전 DN 판 측정.
+
 ### 2026-11-26 RoPE §8 1 단계 — M 전용 판 (`--rope-scope m` · Vault 11-26 (2) 승인 · `docs/rope_encoder_plan.md` §8-5 · 구현 안 1)
 
 **구현**: `--rope-scope all|m`(기본 all) · `ROPE_SCOPE` env → `pretrain.sbatch` · 평가 로더가 키로 자동 감지(`pos_embed_m` 없음 ∧ `pos_embed_p` 있음 = m). 점검 스크립트 · 로그 = `/proj/external_group/mrg/logs/rope_scope_check/`(로그인 노드는 다른 세션이 cgroup 3.1 GB 사용 중이라 OOM → 계산 노드).
@@ -115,7 +138,7 @@ CPU도 동일: `청구일수 = ceil(월간 노드·초 누적 / 86400)` × 7,000
 
 합계 11 잡 · 전부 COMPLETED · MIG-1g 0.4 h. 결과 = `docs/VAULT_SYNC_TODO.md` "🟣 §8 0 단계 결과" · **다음 세션: Vault 확인(읽기 규칙 · M 전용 판 구현 안 1 · 1 단계 두 판) 뒤에만 코드 · 잡.** 주의: T1 · R0 체크포인트는 θ 기록이 없어 `ROPE_THETA` 필수(이번 잡 로그에서 100 / 10000 확인).
 
-### ▶▶▶ 인계 (2026-11-26 낮) — 다음 세션은 여기부터
+### (지난 인계) 2026-11-26 낮 — §8 1 단계 · 끝남(12-02 Vault 처분)
 
 - **상태**: RoPE §8 **1 단계 실행 중** — M 전용 RoPE 판(θ 100 `44623194` · θ 10000 `44623195`) AIP 1×4 대기 · 체인 2 개가 olaf1 에서 감시(`pgrep -af rope_scope_chain`). 구현 · 점검 · sanity 는 위 "RoPE §8 1 단계" 절.
 - **잡이 끝나면(체인이 자동으로)**: ep4 자동 중지 → 복원 평가 + 토큰 등변성 → 두 판 다 끝나면 `paper_artifacts/rope_judge/recon/recon_stage1.md`. **dev 가 할 일**: ① 체인 로그 끝(`chain done` · `EVAL THETA/SCOPE MISMATCH` 없음) 확인 ② `sacct` 로 두 학습 잡 시간 기입(완료 표) ③ **2 단계 읽기** = 표의 세 쌍(같은 θ 의 M 전용 대 전부-RoPE 두 쌍 · M 전용 두 판의 θ) → 못 가르면 기본값(M 전용 · θ 100) → 고른 판 하나를 `docs/VAULT_SYNC_TODO.md` 최상단 → **멈춤**(본학습 제출은 Vault 등록 뒤 · §8-7).
