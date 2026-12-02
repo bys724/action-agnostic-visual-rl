@@ -127,8 +127,8 @@ CPU도 동일: `청구일수 = ceil(월간 노드·초 누적 / 86400)` × 7,000
 
   | 잡 ID | 자원 | --time | 무엇 | 결과 |
   |---|---|---|---|---|
-  | 44912803 | AIP 1×4 H100 · CPU 16/task | 05:00:00 | M 전용 RoPE θ 100 판 재제출 — 명령은 `44623194` 와 같음(`ROPE_THETA=100 ROPE_SCOPE=m ARM=R RECIPE=c1 SUFFIX=M1th100 BATCH_SIZE_PER_GPU=256 USE_SCRATCH=1` · SubmitLine 동일 확인) · CHECKPOINT_SUFFIX `rope_M1th100`(기존 폴더 없음 = 처음부터) | ⏳ 11-30 03:30 제출 · 대기(Resources) |
-  | 44912804 | core_m CPU 2c · 8G · `after:44912803` | 1-00:00:00 | 감시 잡(수정한 스크립트) — 인자 확인 → ep4 중지 → 복원 평가 · 토큰 등변성 → 두 판 집계 · 로그 `…/logs/rope_scope_watch_M1th100_44912804.out` | ⏳ 11-30 03:30 제출 · 대기(Dependency = 정상) |
+  | 44912803 | AIP 1×4 H100 · CPU 16/task | 05:00:00 | M 전용 RoPE θ 100 판 재제출 — 명령은 `44623194` 와 같음(`ROPE_THETA=100 ROPE_SCOPE=m ARM=R RECIPE=c1 SUFFIX=M1th100 BATCH_SIZE_PER_GPU=256 USE_SCRATCH=1` · SubmitLine 동일 확인) · CHECKPOINT_SUFFIX `rope_M1th100`(기존 폴더 없음 = 처음부터) | ✅ 12-02 03:43:50 – 07:06:20 · 3:22:30 × 4 = **13.5 GPU·h** · ep4 에서 의도된 scancel · NaN 0 · ⚠ ep4 초반 손실 급등(배치 10~ · 최대 0.164 · 에폭 끝 0.028 로 회복) → ep4 평균 0.0397(ep3 0.0327 · θ 10000 판 0.0284) |
+  | 44912804 | core_m CPU 2c · 8G · `after:44912803` | 1-00:00:00 | 감시 잡(수정한 스크립트) — 인자 확인 → ep4 중지 → 복원 평가 · 토큰 등변성 → 두 판 집계 · 로그 `…/logs/rope_scope_watch_M1th100_44912804.out` | ✅ 12-02 03:44:13 – 07:14:36 · 3:30:23(CPU) · 인자 검사 통과 → ep4 중지 → 평가 = 복원 `45058868`(mig-1g · 5m12s) · 토큰 등변성 `45058869`(mig-1g · 1m09s) COMPLETED · 로그 `rope_theta=100 (ckpt)` · `rope_scope=m` · `chain done` · 불일치 경고 없음 → `recon_stage1.md` |
 
 - **🔴 11-30 03:26 점검 — θ 10000 판 완료 · θ 100 판은 감시 스크립트 버그로 잘못 취소됨 · 재제출은 사용자 확인 대기**
   - **θ 10000 (`44623195`)**: 11-28 20:51:48 – 11-29 00:15:58 · 3:24:10 × 4 = **13.6 GPU·h** · ep4 에서 의도된 scancel · ep4 손실 0.0284(T1 θ 10000 0.0277) · NaN 0 · 인자 = C1 + `--rope --rope-scope m` 확인. 평가 = 복원 `44863265`(5m04s) · 토큰 등변성 `44863266`(1m06s) COMPLETED · 로그에 `rope_theta=10000 (ckpt)` · `rope_scope=m` → `paper_artifacts/rope_judge/recon/M1th10000.{json,npz}` · `position_M1th10000.json`. 감시 잡 `44854272` COMPLETED(core_m 2c · 3:30:07).
