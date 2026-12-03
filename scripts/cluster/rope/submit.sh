@@ -16,7 +16,7 @@ export MODEL=two-stream-v15b NO_SOBEL=1 PAIR_MODE=1 V15_COMP_MAE=1 V15_M_RECON_F
        BRIGHT_AUG=1 EMBED_DIM=384 NUM_HEADS=6 SPLITS=part1 CHECKPOINT_SUFFIX="rope_${SUFFIX}"
 case "${RECIPE:-dn}" in
   dn) export M_NOISE_MAX=0.01 BRIGHT_TARGET=aug BRIGHT_SCENE_GAIN="0.73 1.37" LR="${LR:-2.8e-5}" EPOCHS="${EPOCHS:-10}" \
-             INIT_FROM=/proj/external_group/mrg/checkpoints/two_stream_v15b_refine_comp_s_denoise_augtgt/20260927_235906/checkpoint_epoch0010.pt ;;
+             INIT_FROM="${INIT_FROM:-/proj/external_group/mrg/checkpoints/two_stream_v15b_refine_comp_s_denoise_augtgt/20260927_235906/checkpoint_epoch0010.pt}" ;;  # §8-8 DN = INIT_FROM 로 본학습 ep50 지정
   c1) unset M_NOISE_MAX BRIGHT_TARGET BRIGHT_SCENE_GAIN INIT_FROM; export LR="${LR:-2.8e-4}" EPOCHS="${EPOCHS:-50}" ;;
   *) echo "RECIPE=dn|c1"; exit 1 ;;
 esac
