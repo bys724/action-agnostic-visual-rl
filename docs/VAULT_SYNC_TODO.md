@@ -27,6 +27,8 @@
 
 **▶ dev 진행 (2026-12-02 09:35)**: 1 = 제출함 — 학습 `45061887`(AIP 1×4 · `ROPE_THETA=100` · `SAVE_INTERVAL=10`) + Slurm 감시 잡 `45061888`(1 의 로그 확인 · 2 의 취소 조건 · 3 의 ep10 · ep30 관문을 자동으로 · 결과 = `…/logs/rope_main_watch_T1th100_45061888.out`). 둘 다 대기 중 → **1 의 "로그 확인 한 줄"은 잡 시작 뒤 다음 세션이 여기에.** 절차 = `cluster_sessions.md` "▶▶▶ 인계 (2026-12-02 09:40)".
 
+**▶ 1 의 로그 확인 (2026-12-02 14:07 시작 · 12-04 기입)** [확정 · 학습 로그 `/proj/external_group/mrg/logs/pretrain_rope_T1th100_45061887.out`]: Model args 에 `--rope --rope-theta 100` · `--rope-scope` 없음(= 전체 RoPE) · `Resumed from epoch 4` · `Training for 50 epochs (starting from epoch 5)` · 감시 잡 `45061888` 도 `args OK`. 2 · 3 의 결과(급등 보고 행 · ep10 · ep30 관문)와 본학습 완료(12-03 17:13 · 108.4 GPU·h) = `STATUS.md` "열린 것" 12-03 항목.
+
 ## 🟣 §8 1 단계 결과 · 2 단계 읽기 (2026-12-02 dev · 표 = `paper_artifacts/rope_judge/recon/recon_stage1.md`)
 
 ◀ Vault 처분 (2026-12-02 · 사용자 확정): 읽기는 기록 그대로 · 기본값 미적용(사후 선택 명시) → 본학습 = 전체 RoPE · θ 100 — 위 🔴 참조.
