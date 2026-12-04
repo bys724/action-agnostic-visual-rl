@@ -89,6 +89,30 @@ CPU도 동일: `청구일수 = ceil(월간 노드·초 누적 / 86400)` × 7,000
 
 ## 진행 중 세션 (sbatch / salloc)
 
+### 2026-12-05 RoPE §8-9 판정 측정 — RoPE-DN 대 C1-DN (Vault 12-05 · 사용자 확정 · 정본 `docs/rope_encoder_plan.md` §8-9 · 측정 전 ⚠ = `VAULT_SYNC_TODO.md` 최상단)
+
+RoPE-DN = `…/two_stream_v15b_rope_T1th100DN/20261204_171836/checkpoint_epoch0010.pt`(θ = ckpt 기록 · `ROPE_THETA` 미설정). C1-DN 쪽은 기존 값 재사용(복원 = `recon/C1DN.npz` · 등변성 = `position_fdn.json` · 건강 관문 PE = `pc_pe_fdn_*` · 원판 = `rj_fdn_*`). 최소 잡 4 개 먼저 → θ · 재현 확인 → 나머지.
+
+| 잡 ID | 자원 | --time | 무엇 | 결과 |
+|---|---|---|---|---|
+| 45360006 | mig-1g ×1 · CPU 4 · 48G | 03:00:00 | 건강 관문 PE 칸 `pc_pe_RDN_m_act_pos_s0`(`PROBE_PE=1` · m_only · action · concat · libero_object gap 20) | ✅ 00:45–00:52 · 7m08s · 로그 `rope_theta=100 (ckpt)` · `rope_scope=all` · summary.json 정상 경로 |
+| 45360007 | mig-1g ×1 · CPU 16 · 32G | 01:30:00 | 복원 평가 RoPE-DN `recon_eval.py` → `recon/RDN.{npz,json}`(자 1 판정 4 칸 + 보고 12 칸) | ✅ 00:46–00:51 · 5m45s · θ 100 (ckpt) · scope all |
+| 45360008 | 같음 | 01:30:00 | 복원 평가 C1-DN 재측정 → `recon/C1DN_repro.*` — ⚠ⓐ 표본 · 마스크 재현 실측(정본 `C1DN.npz` 와 대조 · 정본 교체 아님) | ✅ 5m45s · **0 단계 `C1DN.npz` 와 비트 동일**(실수 배열 156/156 · 키 169 같음) |
+| 45360009 | mig-1g ×1 · CPU 4 · 48G | 03:00:00 | `rope_position.py` 전체(토큰 등변성 = 자 2 · 위치 선형 판독 = 보고 행) → `position_RDN.json` | ✅ 00:46–00:47 · 1m21s · θ 100 (ckpt) |
+
+(같은 시각 `--wrap` 인자 따옴표 실수로 3 잡이 sbatch 단계에서 거부됨 · 잡 ID 없음 · 비용 0)
+
+최소 잡 확인 뒤 나머지 = Slurm CPU 감시 잡 하나가 동시 8 개 상한으로 47 칸 제출 → 다 끝나면 `judge89_summary.py` → `paper_artifacts/rope_judge/judge89.{md,json}`.
+
+| 잡 ID | 자원 | --time | 무엇 | 결과 |
+|---|---|---|---|---|
+| 45360084 | core_m CPU 2c · 8G | 1-00:00:00 | 감시 잡 = 고정 사본 `…/logs/rope_judge89_chain.sh`(= `scripts/cluster/rope/judge89_chain.sh`) — RoPE-DN 건강 관문 4 칸(m_act_pos · m_id_pos · pt_id · pt_act_pos) × seed 3 × {PE 판 · 원판(m_act_pos 에 shift 8/16/32)} + 분포 밖 4 벤치 attentive × seed 3 × {PE · 원판} = 47 칸(mig-1g × 1 · CPU 4 · 48G · 3 h 각 · 잡 이름 `r9_*`) · 끝에 θ 로그 검사 + 집계 · 로그 `…/logs/rope_judge89_chain_45360084.out` | ❌ 00:55 scancel(의도) · 시작 전(core_m 노드 예약 사유로 대기 · 비용 0) |
+| (로그인 노드 체인) | olaf1 `setsid nohup` · PID 3272919 | — | 같은 고정 사본 `…/logs/rope_judge89_chain.sh` 를 §3 · §7-2 체인과 같은 방식으로 실행(동시 8 상한 · 47 칸 · 끝에 θ 검사 + `judge89_summary.py`) · 로그 `…/logs/rope_judge89_chain.log` · 첫 8 칸 `45360130`–`137` 00:56 제출 즉시 실행 | ✅ 00:56–01:37 · 47 칸 전부 COMPLETED(`45360130`–`45361951`) · θ 검사 = 모든 r9 RDN 로그 `rope_theta=100 (ckpt)` · 집계 exit 0 → `paper_artifacts/rope_judge/judge89.{md,json}` |
+
+**§8-9 측정 합계** = 51 잡(최소 4 + 체인 47) 전부 COMPLETED · 00:45–01:35 · **MIG-1g 4.85 h** · 결과 = 읽는 법 표 4 번 줄(가드 통과 · 등변성 높음 · 복원 못 가름) · 상세 `VAULT_SYNC_TODO.md` 최상단 "🟣 §8-9 판정 결과".
+
+중간 점검(01:09 · 서브에이전트 · 읽기 전용 · 끝난 14 칸) [확정]: 전 칸 θ 100 (ckpt) · scope all · ckpt 경로 · 칸 이름과 설정(suite · mode · target · 위치 대조 · attentive · seed · PE 플래그 = summary `probe_pos_embed`) 일치 · 결과 폴더 중복 0 · Traceback · NaN 0 · rj m_act_pos 에 shift 8/16/32 있음 · CALVIN 교차 폴더 쌍 수 = C1-DN 짝과 같음 → 파이프라인 오류 없음. 점검 스크립트 `/tmp/claude-47203/s/495766204693/scratchpad/check_r9.py`.
+
 ### ▶▶▶ 인계 (2026-12-02 09:40) — 다음 세션은 여기부터 (사용자 부재 · 이 세션 종료)
 
 - **상태**: RoPE §8-8 **본학습 실행 중**(Vault 12-02 · 사용자 확정 · 정본 = `docs/rope_encoder_plan.md` §8-8 · dev 지시 = `docs/VAULT_SYNC_TODO.md` 최상단 "🔴 Vault 지시 (2026-12-02)"). 판 = **전체 RoPE · θ 100**(`T1th100` ep4 에서 이어 50 ep) → 그 뒤 DN 10 ep → **멈춤**(판정 자는 Vault 가 DN 결과 전에 등록 · 판정 격자 돌리지 않음).
@@ -109,6 +133,7 @@ CPU도 동일: `청구일수 = ceil(월간 노드·초 누적 / 86400)` × 7,000
   - 관문 결과 = 감시 로그의 `gate_summary.py` 표(ep10 · ep30) → STATUS 에 공학 단계 수치로 기입(판정 아님 · `rope_theta=100 (ckpt)` 로그 8/8 확인).
   - 학습 끝(ep50) → `sacct` 로 GPU·h 기입 → **DN 10 ep 제출**(아래) · 예산 상한 ≈ 200 GPU·h(누적 ≈ 61 + 이 학습 ≈ 110 + DN ≈ 28) — 넘을 것으로 보이면 멈추고 보고.
   - 타임아웃으로 끝나면(ep < 50) → 같은 명령 재제출(자동 재개 = `latest.pt` · θ 100 명시 필수) + 감시 잡 재제출은 ①의 "starting from epoch 5" 조건을 그 재개 에폭으로 바꿔야 함.
+- **▶ 12-05 (2): Vault §8-9 판정 등록 → 측정 완료(51 잡 · MIG-1g 4.85 h) → 읽는 법 표 4 번 줄 → dev 멈춤 · 잡 0. 다음 = Vault(SC 대체 후보 통보 · 해상도 복원 보고 행 처분). 위 "2026-12-05 RoPE §8-9 판정 측정" 절.**
 - **▶ 12-05: DN 완료(12-04 23:00 · 27.7 GPU·h · 확인 항목 전부 OK) → 이 저장소 잡 0 · 멈춤. RoPE 누적 ≈ 197.3 GPU·h. 다음 = Vault 가 C1-DN 대비 판정 자 등록(§8-7) — 그 전 DN 판 측정 금지.**
 - **▶ 12-03: DN 제출 완료 = `45181480`(`afterok:45061887` · 아래 "2026-12-03 RoPE §8-8 DN 단계" 절 · sanity `45175828` 통과)**. DN 이 시작되면 할 일 = 로그 `…/logs/pretrain_rope_T1th100DN_45181480.out` 에서 Model args 에 `--rope --rope-theta 100` · init 경로 `…/20261202_152837/checkpoint_epoch0050.pt` · `init loaded: missing=0 unexpected=0` · `Training for 10 epochs (starting from epoch 1)` 확인 → 끝나면 `sacct` 로 GPU·h 기입 · **결과 열지 않고 멈춤**. 본학습이 실패·타임아웃으로 끝나면 DN 은 `DependencyNeverSatisfied` 로 남음 → `scancel 45181480` 후 본학습 재개를 먼저.
 - **DN 단계(원 메모 · 위에서 처리됨)**: C1-DN 과 같은 10 ep 노이즈 제거·밝기 보존 이어 학습(`submit.sh` 의 `RECIPE=dn` 인자 · LR 2.8e-5) — ⚠ `submit.sh` 의 dn 분기가 `INIT_FROM` 을 C1-DN ckpt 로 **덮어씀** → 이 판의 ep50 ckpt 로 주려면 그 한 줄을 `INIT_FROM="${INIT_FROM:-…}"` 로 바꾸거나 직접 env 로 sbatch · `ROPE_THETA=100` 명시 · SUFFIX 새로(예 `T1th100DN`) · `--init-from` 이 RoPE ckpt 를 키 누락 없이 읽는지 로그 확인 · DN 결과는 **열지 않고 멈춤**(Vault 가 판정 자 등록 뒤).
